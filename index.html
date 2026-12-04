@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kris · Data analyst — le village portfolio</title>
+  <meta name="description" content="Portfolio de Kris, data analyst : tableaux de bord Power BI et automatisation (Python, PBIP/TMDL, DAX), à explorer à vélo dans un petit village en 3D.">
+  <meta name="theme-color" content="#ffd23f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ffd23f'/%3E%3Cpath d='M14 40 L32 22 L50 40 Z' fill='%23e8939b'/%3E%3Crect x='20' y='40' width='24' height='12' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#liste" id="skip-simple">Passer à la version simple (liste des sections)</a>
+
+  <div id="app" class="world" aria-label="Village portfolio en 3D">
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <header class="hud-top">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">K</span>
+        <div class="brand-text">
+          <strong id="brand-name">Kris</strong>
+          <span id="brand-role">Data analyst</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button type="button" class="chip" id="btn-help" aria-expanded="false" aria-controls="help">
+          <span aria-hidden="true">?</span> Aide
+        </button>
+        <button type="button" class="chip" id="btn-simple">
+          <span aria-hidden="true">☰</span> Version simple
+        </button>
+      </div>
+    </header>
+
+    <section id="welcome" class="welcome panel" aria-labelledby="welcome-title">
+      <p class="eyebrow">Portfolio</p>
+      <h1 id="welcome-title">Bonjour, je suis <span id="welcome-name">Kris</span> <span aria-hidden="true">👋</span></h1>
+      <p class="welcome-role" id="welcome-role"></p>
+      <p id="welcome-text"></p>
+      <div class="welcome-keys" aria-hidden="true">
+        <span class="keys"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span> ou <span class="keys"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd></span> pour rouler
+      </div>
+      <div class="welcome-actions">
+        <button type="button" class="btn btn-primary" id="btn-start">Commencer la balade</button>
+        <button type="button" class="btn btn-ghost" id="btn-welcome-simple">Voir la version simple</button>
+      </div>
+    </section>
+
+    <div id="near-toast" class="near-toast" role="status" aria-live="polite"></div>
+
+    <aside id="card" class="card panel" role="dialog" aria-modal="false" aria-labelledby="card-title" hidden>
+      <div class="card-head">
+        <span class="card-icon" id="card-icon" aria-hidden="true"></span>
+        <div>
+          <p class="eyebrow" id="card-sub"></p>
+          <h2 id="card-title" tabindex="-1"></h2>
+        </div>
+        <button type="button" class="icon-btn" id="card-close" aria-label="Fermer la fiche">×</button>
+      </div>
+      <p class="ph-banner" id="card-banner" hidden>Contenu d'exemple — à personnaliser dans <code>content.js</code></p>
+      <div class="card-body" id="card-body"></div>
+      <div class="card-foot">
+        <button type="button" class="btn btn-small btn-ghost" id="card-prev" aria-label="Maison précédente">←</button>
+        <button type="button" class="btn btn-small btn-primary" id="card-continue">Continuer la balade</button>
+        <button type="button" class="btn btn-small btn-ghost" id="card-next" aria-label="Maison suivante">→</button>
+      </div>
+    </aside>
+
+    <section id="help" class="help panel" aria-labelledby="help-title" hidden>
+      <div class="card-head">
+        <h2 id="help-title">Comment se promener</h2>
+        <button type="button" class="icon-btn" id="help-close" aria-label="Fermer l'aide">×</button>
+      </div>
+      <ul class="help-list">
+        <li><span class="keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></span> ou <span class="keys"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd></span> / <span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> : rouler</li>
+        <li><kbd>Maj</kbd> : pédaler plus vite</li>
+        <li><kbd>Espace</kbd> : sonner la sonnette</li>
+        <li><kbd>1</kbd> à <kbd>5</kbd> : rouler tout seul jusqu'à une maison</li>
+        <li><kbd>Entrée</kbd> : ouvrir la fiche de la maison toute proche</li>
+        <li><kbd>Échap</kbd> : fermer la fiche</li>
+        <li><kbd>+</kbd> / <kbd>-</kbd> ou molette : zoomer</li>
+        <li><kbd>Tab</kbd> : parcourir les boutons des maisons en bas de l'écran</li>
+        <li>Sur mobile : glissez le joystick en bas à gauche.</li>
+      </ul>
+    </section>
+
+    <div class="hud-bottom">
+      <p id="hint" class="hint">
+        <span class="hint-keys">Flèches ou ZQSD pour rouler · Maj pour accélérer · Espace pour sonner · 1 à 5 pour rejoindre une maison</span>
+        <span class="hint-touch">Joystick pour rouler · touchez une maison ci-dessous pour y aller</span>
+      </p>
+      <nav id="house-nav" class="house-nav" aria-label="Maisons du village">
+        <ul id="house-nav-list"></ul>
+      </nav>
+    </div>
+
+    <div id="joystick" class="joystick" aria-hidden="true"><div class="joystick-knob"></div></div>
+    <div id="bubble" class="bubble" aria-hidden="true">Dring&nbsp;!</div>
+    <div id="loading" class="loading" role="status"><span class="loading-dot"></span> Chargement du village…</div>
+  </div>
+
+  <main id="liste" class="simple" hidden tabindex="-1">
+    <header class="simple-head">
+      <div class="simple-head-inner">
+        <span class="brand-badge" aria-hidden="true">K</span>
+        <div>
+          <h1 id="simple-name">Kris</h1>
+          <p id="simple-role"></p>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-3d">Voir le village en 3D</button>
+      </div>
+      <p class="simple-notice" id="simple-notice" role="status" hidden></p>
+      <p id="simple-tagline" class="simple-tagline"></p>
+      <nav aria-label="Sections du portfolio"><ul id="simple-nav" class="simple-nav"></ul></nav>
+    </header>
+    <p class="ph-banner ph-banner-wide" id="simple-banner" hidden>Contenu d'exemple — à personnaliser dans <code>content.js</code></p>
+    <div id="simple-sections" class="simple-sections"></div>
+    <footer class="simple-foot">Fait main avec HTML, CSS et Three.js · aucune donnée collectée</footer>
+  </main>
+
+  <noscript>
+    <p class="noscript">Ce portfolio a besoin de JavaScript pour afficher son contenu. Activez-le puis rechargez la page.</p>
+  </noscript>
+
+  <pre id="self-test-output" hidden></pre>
+
+  <script src="content.js"></script>
+  <script src="ui.js"></script>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+  <script type="module">
+    if (window.UI && window.UI.wants3D()) {
+      import('./world.js').catch(function (err) { window.UI.fail3D(err); });
+    }
+  </script>
+</body>
+</html>
